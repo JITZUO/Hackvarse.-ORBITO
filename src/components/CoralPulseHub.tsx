@@ -43,6 +43,7 @@ import {
   type SkillSwapMatchResult,
 } from "@/data/campusMockData";
 import { callGeminiAI } from "@/lib/campusAiClient";
+import { getActiveIdentity, getProfileSnapshot } from "@/lib/profileStore";
 import { addSentRequest } from "@/lib/requestsStore";
 
 const NOTES_STORAGE_KEY = "smart_campus_notes_v1";
@@ -274,7 +275,7 @@ const AVATAR_CLUSTERS = [
   ],
 ];
 
-export default function CoralPulseHub({
+const CoralPulseHub = React.memo(function CoralPulseHub({
   openSeats,
   capacityPercent,
   xp,
@@ -399,12 +400,16 @@ export default function CoralPulseHub({
         : summary.suggestedPriceINR || 49
       : 0;
 
+    const identity = getActiveIdentity(getProfileSnapshot());
     const created: CampusNote = {
       id: createLocalId("note-user"),
       title: noteTitle.trim(),
       subject: noteSubject,
-      semester: "Sem 3 • B.Tech CSE",
-      author: noteAuthor.trim() || "You (ORBITO Student)",
+      semester: identity.departmentOrBranch,
+      author: noteAuthor.trim() || identity.name,
+      providerRole: identity.roleLabel,
+      providerEmail: identity.email,
+      providerResponseTime: "~15m reply",
       createdAt: "Just now",
       upvotes: 1,
       examImportance: summary.examImportance,
@@ -474,10 +479,11 @@ export default function CoralPulseHub({
   function handlePostShoutout(e: React.FormEvent) {
     e.preventDefault();
     if (!peerDraft.trim()) return;
+    const identity = getActiveIdentity(getProfileSnapshot());
     const newPost: PeerPost = {
       id: createLocalId("peer-user"),
-      author: "You (Campus Pulse)",
-      yearBranch: "2nd Yr • CSE",
+      author: `${identity.name} (${identity.roleLabel})`,
+      yearBranch: identity.departmentOrBranch,
       avatarGradient: "from-[#8347E5] to-[#FF4D2D]",
       category: composeCategory,
       title:
@@ -500,6 +506,7 @@ export default function CoralPulseHub({
   function handleAddReply(postId: string, preset?: string) {
     const text = (preset ?? replyDrafts[postId] ?? "").trim();
     if (!text) return;
+    const identity = getActiveIdentity(getProfileSnapshot());
     const nextPosts = posts.map((p) =>
       p.id === postId
         ? {
@@ -508,7 +515,7 @@ export default function CoralPulseHub({
               ...p.replies,
               {
                 id: createLocalId("rep"),
-                author: "You",
+                author: `${identity.name} (${identity.roleLabel})`,
                 message: text,
                 createdAt: "Just now",
               },
@@ -577,12 +584,11 @@ export default function CoralPulseHub({
 
   return (
     <motion.div
-      layoutId="coral-expand-surface"
-      initial={{ opacity: 0.9 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ type: "spring", stiffness: 260, damping: 28 }}
-      className="fixed inset-0 z-40 overflow-y-auto bg-[#FF4D2D] text-white"
+      initial={{ opacity: 0, y: 24, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 20, scale: 0.98 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed inset-0 z-40 transform-gpu will-change-transform overflow-y-auto bg-[#FF4D2D] text-white"
     >
       <div className="dot-matrix-overlay pointer-events-none fixed inset-0 opacity-40" />
 
@@ -599,7 +605,7 @@ export default function CoralPulseHub({
           </button>
 
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-slate-950/20 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white backdrop-blur-sm">
+            <span className="rounded-full bg-slate-950/25 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white">
               NOTES • PEERS • SKILL SWAP
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF08A] px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-sm">
@@ -1560,4 +1566,6 @@ export default function CoralPulseHub({
       </AnimatePresence>
     </motion.div>
   );
-}
+});
+
+export default CoralPulseHub;

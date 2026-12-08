@@ -20,6 +20,7 @@ import {
   type MarketplaceItem,
 } from "@/data/campusMockData";
 import { callGeminiAI } from "@/lib/campusAiClient";
+import { getActiveIdentity, getProfileSnapshot } from "@/lib/profileStore";
 import {
   addSentRequest,
   getRequestsSnapshot,
@@ -181,6 +182,7 @@ export default function CampusMarketplace({
     if (!itemTitle.trim() || !itemPrice.trim()) return;
     const numericPrice = Math.max(20, Number(itemPrice) || 350);
 
+    const identity = getActiveIdentity(getProfileSnapshot());
     const newItem: MarketplaceItem = {
       id: createLocalId("mkt-user"),
       title: itemTitle.trim(),
@@ -188,8 +190,8 @@ export default function CampusMarketplace({
       priceINR: numericPrice,
       originalPriceINR: Math.round(numericPrice * 2.1),
       condition: itemCondition,
-      seller: sellerName.trim() || "You (Campus Seller)",
-      sellerBranch: "B.Tech CSE",
+      seller: sellerName.trim() || `${identity.name} (${identity.roleLabel})`,
+      sellerBranch: identity.departmentOrBranch,
       description:
         itemDesc.trim() ||
         `${itemCondition} ${itemTitle.trim()} available for quick campus handoff.`,

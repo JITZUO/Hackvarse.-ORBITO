@@ -38,16 +38,26 @@ export interface CampusNote {
   subject: NoteSubject;
   semester: string;
   author: string;
+  providerRole?: "Student" | "Faculty";
+  providerEmail?: string;
+  providerResponseTime?: string;
   createdAt: string;
   upvotes: number;
   examImportance: string;
   tldrSummary: string[];
   content: string;
   previewImage: string;
+  images?: string[];
   isPaid: boolean;
   priceINR: number;
   isUserAdded?: boolean;
 }
+
+export const CONTACT_PROVIDER_QUICK_CHIPS: string[] = [
+  "Hi! Can you share the full PDF of these notes?",
+  "Need a quick explanation on the diagram in these notes.",
+  "Are you on campus right now to discuss this topic?",
+];
 
 export type PeerCategory =
   | "Study Group"
@@ -456,10 +466,14 @@ export const INITIAL_NOTES: CampusNote[] = [
     subject: "Data Structures",
     semester: "Sem 3 • B.Tech CSE",
     author: "Aarav Sharma",
+    providerRole: "Student",
+    providerEmail: "aarav.sharma.cse@jnct.edu.in",
+    providerResponseTime: "~10m reply",
     createdAt: "2h ago",
     upvotes: 48,
     examImportance: "Must-Know Exam Topic",
     previewImage: "/notes/avl-trees.svg",
+    images: ["/notes/avl-trees.svg", "/notes/dp-matrix.svg"],
     isPaid: false,
     priceINR: 0,
     tldrSummary: [
@@ -476,10 +490,14 @@ export const INITIAL_NOTES: CampusNote[] = [
     subject: "Discrete Math",
     semester: "Sem 3 • B.Tech CSE",
     author: "Diya Nair",
+    providerRole: "Student",
+    providerEmail: "diya.nair.cse@jnct.edu.in",
+    providerResponseTime: "~15m reply",
     createdAt: "5h ago",
     upvotes: 36,
     examImportance: "High-Yield Concept",
     previewImage: "/notes/discrete-graphs.svg",
+    images: ["/notes/discrete-graphs.svg", "/notes/master-theorem.svg"],
     isPaid: true,
     priceINR: 49,
     tldrSummary: [
@@ -495,11 +513,15 @@ export const INITIAL_NOTES: CampusNote[] = [
     title: "K-Map Minimization, Don't-Care Terms & FSM Design",
     subject: "Digital Systems",
     semester: "Sem 3 • B.Tech CSE",
-    author: "Rohan Verma",
+    author: "Prof. Vikram Joshi",
+    providerRole: "Faculty",
+    providerEmail: "v.joshi.ece@jnct.edu.in",
+    providerResponseTime: "~30m reply",
     createdAt: "Yesterday",
     upvotes: 41,
     examImportance: "Must-Know Exam Topic",
     previewImage: "/notes/kmap-fsm.svg",
+    images: ["/notes/kmap-fsm.svg"],
     isPaid: false,
     priceINR: 0,
     tldrSummary: [
@@ -516,10 +538,14 @@ export const INITIAL_NOTES: CampusNote[] = [
     subject: "OOP",
     semester: "Sem 4 • B.Tech CSE",
     author: "Meera Krishnan",
+    providerRole: "Student",
+    providerEmail: "meera.k.cse@jnct.edu.in",
+    providerResponseTime: "~12m reply",
     createdAt: "1d ago",
     upvotes: 54,
     examImportance: "Core Foundation",
     previewImage: "/notes/oop-solid.svg",
+    images: ["/notes/oop-solid.svg"],
     isPaid: true,
     priceINR: 79,
     tldrSummary: [
@@ -536,10 +562,14 @@ export const INITIAL_NOTES: CampusNote[] = [
     subject: "Data Structures",
     semester: "Sem 4 • B.Tech CSE",
     author: "Kabir Malhotra",
+    providerRole: "Student",
+    providerEmail: "kabir.m.cse@jnct.edu.in",
+    providerResponseTime: "~20m reply",
     createdAt: "2d ago",
     upvotes: 63,
     examImportance: "Must-Know Exam Topic",
     previewImage: "/notes/dp-matrix.svg",
+    images: ["/notes/dp-matrix.svg", "/notes/avl-trees.svg"],
     isPaid: true,
     priceINR: 99,
     tldrSummary: [
@@ -555,11 +585,15 @@ export const INITIAL_NOTES: CampusNote[] = [
     title: "Master Theorem, Generating Functions & Modular Arithmetic",
     subject: "Discrete Math",
     semester: "Sem 3 • B.Tech CSE",
-    author: "Ananya Iyer",
+    author: "Dr. Ananya Iyer",
+    providerRole: "Faculty",
+    providerEmail: "ananya.iyer.math@jnct.edu.in",
+    providerResponseTime: "~45m reply",
     createdAt: "3d ago",
     upvotes: 29,
     examImportance: "Quick Revision",
     previewImage: "/notes/master-theorem.svg",
+    images: ["/notes/master-theorem.svg"],
     isPaid: false,
     priceINR: 0,
     tldrSummary: [

@@ -1,17 +1,13 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Armchair,
-  ArrowRight,
   Bell,
   Building2,
-  Clock,
   Flame,
   Inbox,
-  MapPin,
   Sparkles,
   Trophy,
   Wrench,
@@ -25,6 +21,8 @@ import EmptyRoomsCard from "@/components/EmptyRoomsCard";
 import IssueReporterModal from "@/components/IssueReporterModal";
 import OrbiBot3D from "@/components/OrbiBot3D";
 import OrbiDrawer from "@/components/OrbiDrawer";
+import OrbitoBentoGrid from "@/components/OrbitoBentoGrid";
+import ProfileDrawer from "@/components/ProfileDrawer";
 import RequestsDrawer from "@/components/RequestsDrawer";
 import {
   CANTEEN_STALLS,
@@ -38,6 +36,12 @@ import {
   type LibraryZone,
   type RadarRecommendation,
 } from "@/data/campusMockData";
+import {
+  getActiveIdentity,
+  getProfileServerSnapshot,
+  getProfileSnapshot,
+  subscribeProfile,
+} from "@/lib/profileStore";
 import {
   getRequestsServerSnapshot,
   getRequestsSnapshot,
@@ -165,6 +169,7 @@ export default function OrbitoHome() {
   const [dialMode, setDialMode] = useState<PulseDialMode>("radar");
   const [isHubExpanded, setIsHubExpanded] = useState(false);
   const [isRequestsOpen, setIsRequestsOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isOrbiOpen, setIsOrbiOpen] = useState(false);
   const [isOrbiThinking, setIsOrbiThinking] = useState(false);
   const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
@@ -182,11 +187,11 @@ export default function OrbitoHome() {
 
   const [geminiPick, setGeminiPick] = useState<RadarRecommendation>({
     bestAction:
-      "Skip the 16-min main mess rush—head to Nescafé Express Kiosk outside CS Courtyard for Iced Mocha or Peri-Peri Maggi.",
-    recommendedSpot: "NESCAFÉ KIOSK • 3 MIN WAIT",
-    estimatedTimeSaved: "~14 mins saved",
-    crowdLevel: "Low (3m wait)",
-    proTip: "Beat the Central Mess rush by 13+ minutes.",
+      "CS-204 (2nd Floor • CSE Academic Block) is Free 1:30–3:30 PM. Matches your requirements with Projector, AC, Smart Podium (Next class: 3:30 PM (Operating Systems)).",
+    recommendedSpot: "CS-204 • 2ND FLOOR • CSE ACADEMIC BLOCK",
+    estimatedTimeSaved: "~10 mins saved",
+    crowdLevel: "Empty Room",
+    proTip: "Amenities: Projector, AC, Smart Podium.",
     fallbackUsed: false,
   });
 
@@ -223,6 +228,12 @@ export default function OrbitoHome() {
     getRequestsSnapshot,
     getRequestsServerSnapshot
   );
+  const profileState = useSyncExternalStore(
+    subscribeProfile,
+    getProfileSnapshot,
+    getProfileServerSnapshot
+  );
+  const activeIdentity = getActiveIdentity(profileState);
 
   const unreadRequestCount = requests.filter(
     (r) => r.direction === "incoming" && r.status === "Pending"
@@ -249,23 +260,35 @@ export default function OrbitoHome() {
     };
   }, []);
 
-  function showToast(msg: string) {
+  const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
     window.setTimeout(() => {
       setToastMsg((prev) => (prev === msg ? null : prev));
     }, 3200);
-  }
+  }, []);
 
-  function awardXp(amount: number, reason: string) {
-    writeXp({ xp: xpStore.xp + amount, streakDays: xpStore.streakDays });
-    showToast(`+${amount} XP • ${reason}`);
-  }
+  const awardXp = useCallback(
+    (amount: number, reason: string) => {
+      const current = getXpSnap();
+      writeXp({ xp: current.xp + amount, streakDays: current.streakDays });
+      showToast(`+${amount} XP • ${reason}`);
+    },
+    [showToast]
+  );
 
-  function handleAskBestRoute(pin: CampusMapPin, liveMetricLabel: string) {
-    const routeQuery = `Best quick route and advice to visit ${pin.name} (${liveMetricLabel}, ${pin.walkMinutesFromCse} min walk from CSE Block)`;
-    setOrbiExternalQuery({ id: Date.now(), text: routeQuery });
-    setIsOrbiOpen(true);
-  }
+  const handleAskBestRoute = useCallback(
+    (pin: CampusMapPin, liveMetricLabel: string) => {
+      const routeQuery = `Best quick route and advice to visit ${pin.name} (${liveMetricLabel}, ${pin.walkMinutesFromCse} min walk from CSE Block)`;
+      setOrbiExternalQuery({ id: Date.now(), text: routeQuery });
+      setIsOrbiOpen(true);
+    },
+    []
+  );
+
+  const handleExpandHub = useCallback(() => setIsHubExpanded(true), []);
+  const handleCloseHub = useCallback(() => setIsHubExpanded(false), []);
+  const handleOpenReportIssue = useCallback(() => setIsIssueModalOpen(true), []);
+  const handleOpenRoute = useCallback(() => setDialMode("map"), []);
 
   function handleClaimSeat(zoneId: string) {
     setLibraryZones((prev) =>
@@ -327,10 +350,8 @@ export default function OrbitoHome() {
     };
   })();
 
-  const barMax = Math.max(openSeats, notesCount, peerCount, 1);
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#8347E5] via-[#7535DF] to-[#6D28D9]">
+    <div className="relative min-h-screen overflow-hidden bg-[#7C3AED]">
       {/* Subtle Radial Dot-Matrix Halftone Overlay */}
       <div className="dot-matrix-overlay pointer-events-none fixed inset-0 z-0" />
 
@@ -379,12 +400,12 @@ export default function OrbitoHome() {
               transition={{ duration: 0.45 }}
               className="flex items-center gap-3"
             >
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-black ring-2 ring-white/75 shadow-lg shadow-pink-500/35">
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-white/10 p-1 ring-1 ring-white/30 backdrop-blur-md shadow-lg shadow-pink-500/25">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/orbito-logo.jpg"
+                  src="/orbito-logo.png"
                   alt="ORBITO Logo"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain drop-shadow-[0_2px_8px_rgba(255,255,255,0.35)]"
                 />
               </div>
               <div>
@@ -477,6 +498,29 @@ export default function OrbitoHome() {
                   )}
                 </AnimatePresence>
               </div>
+
+              {/* Top-Right Profile Avatar Trigger + Role Pill */}
+              <button
+                type="button"
+                onClick={() => setIsProfileOpen(true)}
+                className="flex items-center gap-2 rounded-full bg-white/15 py-1 pl-1 pr-3 text-white ring-1 ring-white/30 backdrop-blur-md transition hover:bg-white/25 active:scale-95"
+                aria-label="Open Student & Faculty Profile"
+              >
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-base ring-2 ring-white/80 ${
+                    profileState.activeRole === "student"
+                      ? profileState.student.avatarBg
+                      : profileState.faculty.avatarBg
+                  }`}
+                >
+                  {profileState.activeRole === "student"
+                    ? profileState.student.avatarEmoji
+                    : profileState.faculty.avatarEmoji}
+                </span>
+                <span className="rounded-full bg-[#FEF08A] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-slate-950">
+                  {activeIdentity.roleLabel}
+                </span>
+              </button>
             </div>
           </header>
 
@@ -488,12 +532,12 @@ export default function OrbitoHome() {
               transition={{ duration: 0.45, delay: 0.05 }}
               className="inline-flex items-center justify-center gap-3 sm:gap-4"
             >
-              <div className="h-14 w-14 overflow-hidden rounded-2xl bg-black ring-2 ring-white/65 shadow-2xl shadow-pink-500/40 sm:h-18 sm:w-18">
+              <div className="h-16 w-16 shrink-0 sm:h-20 sm:w-20">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/orbito-logo.jpg"
+                  src="/orbito-logo.png"
                   alt="ORBITO Orbital Emblem"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain drop-shadow-[0_8px_20px_rgba(236,72,153,0.5)]"
                 />
               </div>
               <h1 className="font-display text-6xl font-bold uppercase leading-[0.9] tracking-tight text-white sm:text-8xl">
@@ -563,7 +607,7 @@ export default function OrbitoHome() {
 
             {/* Mode-Specific Interactive Panels */}
             <div className="mt-4 text-left">
-              <AnimatePresence mode="wait">
+              <AnimatePresence>
                 {dialMode === "radar" && showRadarRooms && (
                   <EmptyRoomsCard key="radar-rooms" onAwardXp={awardXp} />
                 )}
@@ -683,191 +727,17 @@ export default function OrbitoHome() {
           </section>
         </div>
 
-        {/* Bottom 2-Column Bento Grid + Bottom Action Bars */}
-        <div className="mt-6 space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {/* LEFT WHITE BENTO CARD: GEMINI PICK */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.12 }}
-              className="flex flex-col justify-between rounded-[28px] bg-white p-5 text-slate-900 shadow-2xl shadow-purple-950/30 sm:p-6"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#6D28D9]">
-                  <Sparkles className="h-4 w-4 text-[#8347E5]" />
-                  GEMINI PICK
-                </span>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-extrabold text-slate-700">
-                  {geminiPick.crowdLevel}
-                </span>
-              </div>
-
-              {/* Coral-Orange Inner Badge Card */}
-              <div className="mt-3 rounded-2xl bg-gradient-to-r from-[#FF4D2D] to-[#FF6B4A] p-4 text-white shadow-lg shadow-orange-500/25">
-                <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#FEF08A]">
-                  <MapPin className="h-3.5 w-3.5" />
-                  Recommended Campus Spot
-                </div>
-                <h3 className="font-display mt-1 text-2xl font-bold uppercase tracking-tight sm:text-3xl">
-                  {geminiPick.recommendedSpot}
-                </h3>
-                <p className="mt-1.5 text-xs font-medium leading-relaxed text-white/95">
-                  {geminiPick.bestAction}
-                </p>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#86EFAC]/50 px-3 py-1 text-slate-950">
-                  <Clock className="h-3.5 w-3.5" />
-                  {geminiPick.estimatedTimeSaved}
-                </span>
-                <span className="truncate text-[11px] font-semibold text-slate-500">
-                  Tip: {geminiPick.proTip}
-                </span>
-              </div>
-            </motion.div>
-
-            {/* RIGHT WHITE BENTO CARD: CAMPUS STATS */}
-            <motion.button
-              type="button"
-              onClick={() => setIsHubExpanded(true)}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.18 }}
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.99 }}
-              className="group flex flex-col justify-between rounded-[28px] bg-white p-5 text-left text-slate-900 shadow-2xl shadow-purple-950/30 transition sm:p-6"
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-900">
-                  <Armchair className="h-4 w-4 text-[#8347E5]" />
-                  CAMPUS STATS
-                </span>
-                <span className="rounded-full bg-slate-950 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white transition group-hover:bg-[#FF4D2D]">
-                  Tap to Expand →
-                </span>
-              </div>
-
-              {/* 3 Animated Vertical Rounded Bars */}
-              <div className="mt-4 grid w-full grid-cols-3 items-end gap-3 pt-2">
-                <div className="flex flex-col items-center">
-                  <div className="flex h-28 w-full items-end rounded-2xl bg-slate-100 p-1.5">
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{
-                        height: `${Math.max(38, Math.round((openSeats / barMax) * 100))}%`,
-                      }}
-                      transition={{ duration: 0.7, ease: "easeOut" }}
-                      className="flex w-full flex-col items-center justify-end rounded-xl bg-[#DDD6FE] pb-2"
-                    >
-                      <span className="font-display text-2xl font-bold text-slate-950">
-                        {openSeats}
-                      </span>
-                    </motion.div>
-                  </div>
-                  <span className="mt-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                    Free Seats
-                  </span>
-                </div>
-
-                <div className="flex flex-col items-center">
-                  <div className="flex h-28 w-full items-end rounded-2xl bg-slate-100 p-1.5">
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{
-                        height: `${Math.max(48, Math.round((notesCount / Math.max(notesCount, 10)) * 88))}%`,
-                      }}
-                      transition={{
-                        duration: 0.75,
-                        delay: 0.08,
-                        ease: "easeOut",
-                      }}
-                      className="flex w-full flex-col items-center justify-end rounded-xl bg-[#86EFAC] pb-2"
-                    >
-                      <span className="font-display text-2xl font-bold text-slate-950">
-                        {notesCount}
-                      </span>
-                    </motion.div>
-                  </div>
-                  <span className="mt-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                    Notes
-                  </span>
-                </div>
-
-                <div className="flex flex-col items-center">
-                  <div className="flex h-28 w-full items-end rounded-2xl bg-slate-100 p-1.5">
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{
-                        height: `${Math.max(42, Math.round((peerCount / Math.max(peerCount, 10)) * 78))}%`,
-                      }}
-                      transition={{
-                        duration: 0.8,
-                        delay: 0.16,
-                        ease: "easeOut",
-                      }}
-                      className="flex w-full flex-col items-center justify-end rounded-xl bg-[#FEF08A] pb-2"
-                    >
-                      <span className="font-display text-2xl font-bold text-slate-950">
-                        {peerCount}
-                      </span>
-                    </motion.div>
-                  </div>
-                  <span className="mt-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                    Peers
-                  </span>
-                </div>
-              </div>
-            </motion.button>
-          </div>
-
-          {/* Bottom Bento Action Row: Coral-Red Hub CTA + Report Issue CTA */}
-          {!isHubExpanded && (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <motion.button
-                layoutId="coral-expand-surface"
-                type="button"
-                onClick={() => setIsHubExpanded(true)}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                className="flex items-center justify-between rounded-[24px] bg-[#FF4D2D] px-6 py-4 text-left text-white shadow-2xl shadow-red-950/30 transition hover:brightness-105 md:col-span-2"
-              >
-                <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#FEF08A]">
-                    Notes • Peers • Skill Swap
-                  </p>
-                  <p className="font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
-                    EXPLORE NOTES & PEER HUB
-                  </p>
-                </div>
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#FF4D2D] shadow-md">
-                  <ArrowRight className="h-5 w-5" />
-                </div>
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => setIsIssueModalOpen(true)}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                className="flex items-center justify-between rounded-[24px] bg-[#86EFAC] px-6 py-4 text-left text-slate-950 shadow-2xl shadow-purple-950/30 transition hover:brightness-105"
-              >
-                <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-700">
-                    Multimodal AI Ticket
-                  </p>
-                  <p className="font-display text-2xl font-bold uppercase tracking-tight">
-                    🛠️ REPORT ISSUE
-                  </p>
-                </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-950 text-[#86EFAC]">
-                  <Wrench className="h-4 w-4" />
-                </div>
-              </motion.button>
-            </div>
-          )}
-        </div>
+        {/* Bottom ORBITO Bento Grid + Interlocking Diagonal CTA Bars */}
+        <OrbitoBentoGrid
+          geminiPick={geminiPick}
+          openSeats={openSeats}
+          notesCount={notesCount}
+          peerCount={peerCount}
+          isHubExpanded={isHubExpanded}
+          onExpandHub={handleExpandHub}
+          onOpenReportIssue={handleOpenReportIssue}
+          onOpenRoute={handleOpenRoute}
+        />
       </div>
 
       {/* Signature Expand Transition -> Vibrant Coral-Red (#FF4D2D) Full-Screen Overlay */}
@@ -878,7 +748,7 @@ export default function OrbitoHome() {
             capacityPercent={capacityPct}
             xp={xpStore.xp}
             onAwardXp={awardXp}
-            onClose={() => setIsHubExpanded(false)}
+            onClose={handleCloseHub}
           />
         )}
       </AnimatePresence>
@@ -909,6 +779,17 @@ export default function OrbitoHome() {
         onClose={() => setIsIssueModalOpen(false)}
         onToast={showToast}
         onAwardXp={awardXp}
+      />
+
+      {/* Slide-Over Student & Faculty Profile Drawer */}
+      <ProfileDrawer
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        notesCount={notesCount}
+        marketCount={marketCount}
+        requestsCount={requests.length}
+        issuesCount={2}
+        onToast={showToast}
       />
     </div>
   );

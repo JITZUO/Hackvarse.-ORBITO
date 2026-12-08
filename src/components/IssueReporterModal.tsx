@@ -18,6 +18,7 @@ import {
   type TicketPriority,
 } from "@/data/campusMockData";
 import { callGeminiAI } from "@/lib/campusAiClient";
+import { getActiveIdentity, getProfileSnapshot } from "@/lib/profileStore";
 
 const TICKETS_STORAGE_KEY = "orbito_tickets_v1";
 const TICKETS_SYNC_EVENT = "orbito-tickets-sync";
@@ -130,8 +131,9 @@ export default function IssueReporterModal({
     if (!description.trim()) return;
     setIsSubmitting(true);
 
+    const identity = getActiveIdentity(getProfileSnapshot());
     const ticket = await callGeminiAI("report_issue", {
-      description: description.trim(),
+      description: `${description.trim()} (Reported by ${identity.name} • ${identity.roleLabel}, ${identity.departmentOrBranch})`,
       image: imageDataUrl,
     });
 

@@ -54,3 +54,17 @@
   color: transparent;
   -webkit-text-stroke: 2px rgba(255, 255, 255, 0.9);
 }
+
+.font-handwritten {
+  font-family: "Caveat", "Comic Sans MS", cursive, ui-sans-serif;
+}
+
+.ruled-notebook {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    #e2e8f0 28px
+  );
+  line-height: 28px;
+}

@@ -26,7 +26,7 @@ interface CampusMapProps {
   onLocateToast: (msg: string) => void;
 }
 
-export default function CampusMap({
+const CampusMap = React.memo(function CampusMap({
   libraryZones,
   canteenStalls,
   onAskBestRoute,
@@ -345,4 +345,6 @@ export default function CampusMap({
       </div>
     </motion.section>
   );
-}
+});
+
+export default CampusMap;

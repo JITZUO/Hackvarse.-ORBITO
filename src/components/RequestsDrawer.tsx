@@ -2,14 +2,11 @@
 
 import React, { useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Check,
-  Inbox,
-  Send,
-  X,
-} from "lucide-react";
+import { Check, Send, Sparkles, X } from "lucide-react";
+import type { CampusRequest } from "@/data/campusMockData";
 import {
   addQuickReplyToRequest,
+  addSentRequest,
   getRequestsServerSnapshot,
   getRequestsSnapshot,
   subscribeRequests,
@@ -23,6 +20,75 @@ interface RequestsDrawerProps {
   onAwardXp: (amount: number, reason: string) => void;
 }
 
+const ENVELOPE_PALETTES = [
+  {
+    bg: "bg-[#7C3AED]",
+    flapColor: "#6D28D9",
+    foldColor: "rgba(255,255,255,0.22)",
+    textColor: "text-white",
+    subColor: "text-purple-100",
+    tilt: "-rotate-1",
+  },
+  {
+    bg: "bg-[#F43F5E]",
+    flapColor: "#E11D48",
+    foldColor: "rgba(255,255,255,0.25)",
+    textColor: "text-white",
+    subColor: "text-rose-100",
+    tilt: "rotate-1",
+  },
+  {
+    bg: "bg-[#FACC15]",
+    flapColor: "#EAB308",
+    foldColor: "rgba(15,23,42,0.16)",
+    textColor: "text-slate-950",
+    subColor: "text-slate-800",
+    tilt: "-rotate-1",
+  },
+];
+
+const SUGGESTED_PEERS = [
+  {
+    id: "sp-1",
+    name: "Ananya Verma",
+    initials: "AV",
+    avatarBg: "bg-[#7C3AED] text-white",
+    branchSem: "CSE • 5th Sem",
+    tags: ["DSA", "Notes", "Python"],
+  },
+  {
+    id: "sp-2",
+    name: "Rohan Mehta",
+    initials: "RM",
+    avatarBg: "bg-[#F43F5E] text-white",
+    branchSem: "CSE • 3rd Sem",
+    tags: ["Hackathon", "Unity 3D"],
+  },
+  {
+    id: "sp-3",
+    name: "Zoya Khan",
+    initials: "ZK",
+    avatarBg: "bg-[#FACC15] text-slate-950",
+    branchSem: "AI & DS • 5th Sem",
+    tags: ["Python", "DSA", "Notes"],
+  },
+  {
+    id: "sp-4",
+    name: "Karthik Nair",
+    initials: "KN",
+    avatarBg: "bg-[#86EFAC] text-slate-950",
+    branchSem: "ECE • 7th Sem",
+    tags: ["Unity 3D", "Hackathon"],
+  },
+];
+
+const TAG_PILL_COLORS = [
+  "bg-[#EDE9FE] text-[#6D28D9]",
+  "bg-[#FFE4E6] text-[#BE123C]",
+  "bg-[#FEF9C3] text-amber-900",
+  "bg-[#DCFCE7] text-emerald-800",
+];
+
 export default function RequestsDrawer({
   isOpen,
   onClose,
@@ -35,36 +101,90 @@ export default function RequestsDrawer({
     getRequestsServerSnapshot
   );
 
-  const [activeTab, setActiveTab] = useState<"incoming" | "sent">("incoming");
-  const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
-  const [openReplyId, setOpenReplyId] = useState<string | null>(null);
+  const [filterTab, setFilterTab] = useState<"new" | "incoming" | "sent">(
+    "new"
+  );
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const [openLetter, setOpenLetter] = useState<CampusRequest | null>(null);
+  const [showReplyBox, setShowReplyBox] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [showAllPeers, setShowAllPeers] = useState(false);
+  const [sentPeerIds, setSentPeerIds] = useState<string[]>([]);
 
   const incoming = requests.filter((r) => r.direction === "incoming");
-  const sent = requests.filter((r) => r.direction === "sent");
+  const newLetters = incoming.filter((r) => r.status === "Pending");
+  const sentMail = requests.filter((r) => r.direction === "sent");
 
-  function handleAccept(id: string, personName: string) {
-    updateRequestStatus(
-      id,
-      "Accepted",
-      "Accepted! Meet near CSE Block Pod / Central Library."
-    );
-    onAwardXp(15, `Accepted ${personName}'s request`);
-    onToast(`✅ Accepted ${personName}'s request!`);
+  const visibleEnvelopes =
+    filterTab === "new" ? newLetters : filterTab === "incoming" ? incoming : [];
+
+  function handleOpenEnvelope(req: CampusRequest) {
+    if (openingId) return;
+    setOpeningId(req.id);
+    window.setTimeout(() => {
+      setOpenLetter(req);
+      setShowReplyBox(false);
+      setReplyText("");
+      setOpeningId(null);
+    }, 420);
   }
 
-  function handleDecline(id: string, personName: string) {
-    updateRequestStatus(id, "Declined", "Not available right now.");
-    onToast(`Declined ${personName}'s request.`);
+  function handleDeclineLetter(req: CampusRequest) {
+    updateRequestStatus(req.id, "Declined", "Maybe next time!");
+    onToast(`Declined letter from ${req.personName}.`);
+    setOpenLetter(null);
   }
 
-  function handleQuickReply(id: string, personName: string) {
-    const msg = (replyInputs[id] ?? "").trim();
-    if (!msg) return;
-    addQuickReplyToRequest(id, msg);
-    setReplyInputs((prev) => ({ ...prev, [id]: "" }));
-    setOpenReplyId(null);
-    onToast(`💬 Sent reply to ${personName}!`);
+  function handleAcceptAndReply(req: CampusRequest) {
+    if (!showReplyBox) {
+      updateRequestStatus(
+        req.id,
+        "Accepted",
+        "Accepted! Let's meet near Central Library."
+      );
+      onAwardXp(15, `Accepted ${req.personName}`);
+      onToast(`✅ Accepted! Type a quick note back to ${req.personName}.`);
+      setShowReplyBox(true);
+      setOpenLetter((curr) =>
+        curr
+          ? {
+              ...curr,
+              status: "Accepted",
+              replyNote: "Accepted! Let's meet near Central Library.",
+            }
+          : null
+      );
+      return;
+    }
+
+    const msg = replyText.trim();
+    if (!msg) {
+      setOpenLetter(null);
+      return;
+    }
+    addQuickReplyToRequest(req.id, msg);
+    onToast(`✉️ Reply sent to ${req.personName}!`);
+    setReplyText("");
+    setShowReplyBox(false);
+    setOpenLetter(null);
   }
+
+  function handleSendPeerLetter(peer: (typeof SUGGESTED_PEERS)[number]) {
+    if (sentPeerIds.includes(peer.id)) return;
+    addSentRequest({
+      kind: "Peer",
+      personName: peer.name,
+      summary: `Letter to ${peer.name} (${peer.branchSem})`,
+      detail: `Hey ${peer.name.split(" ")[0]}! Saw your ${peer.tags.join(", ")} interests on ORBITO — let's connect!`,
+    });
+    setSentPeerIds((prev) => [...prev, peer.id]);
+    onAwardXp(10, `Sent letter to ${peer.name}`);
+    onToast(`Letter sent to ${peer.name}! ✉️`);
+  }
+
+  const displayedPeers = showAllPeers
+    ? SUGGESTED_PEERS
+    : SUGGESTED_PEERS.slice(0, 2);
 
   return (
     <AnimatePresence>
@@ -80,232 +200,450 @@ export default function RequestsDrawer({
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ type: "spring", stiffness: 310, damping: 30 }}
-            className="flex h-full w-full max-w-md flex-col bg-white text-slate-900 shadow-2xl"
+            transition={{ type: "spring", stiffness: 300, damping: 29 }}
+            className="relative flex h-full w-full max-w-lg flex-col bg-[#FAFAFC] text-slate-900 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
-            <div className="bg-gradient-to-r from-[#8347E5] to-[#6D28D9] p-5 text-white">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FEF08A] text-slate-950">
-                    <Inbox className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h2 className="font-display text-2xl font-bold uppercase leading-none">
-                      CAMPUS REQUESTS
-                    </h2>
-                    <p className="mt-1 text-[11px] font-medium text-white/80">
-                      Market offers, notes & peer swap invites
-                    </p>
-                  </div>
+            {/* 1. HEADER (Handwritten "Campus Mail" + Underline + Avatar + Filter Bar) */}
+            <div className="border-b border-slate-200/80 bg-[#FAFAFC] px-6 pb-4 pt-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="relative">
+                  <h2 className="font-handwritten text-4xl font-bold leading-none text-slate-950">
+                    Campus Mail
+                  </h2>
+                  {/* Hand-drawn Underline Accent */}
+                  <svg
+                    viewBox="0 0 180 14"
+                    fill="none"
+                    className="mt-0.5 h-3 w-40"
+                  >
+                    <path
+                      d="M3 9 C 45 2, 115 12, 176 4"
+                      stroke="#7C3AED"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                 </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-full bg-white/15 p-2 text-white transition hover:bg-white/25"
-                  aria-label="Close requests drawer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#7C3AED] text-xs font-extrabold text-white ring-2 ring-[#FEF08A] shadow-md">
+                    AS
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200/80 text-slate-700 transition hover:bg-slate-300"
+                    aria-label="Close Campus Mail"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
-              {/* 2 Tabs */}
-              <div className="mt-4 grid grid-cols-2 gap-2 rounded-full bg-slate-950/25 p-1">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("incoming")}
-                  className={`rounded-full py-2 text-xs font-extrabold uppercase tracking-wider transition ${
-                    activeTab === "incoming"
-                      ? "bg-[#FEF08A] text-slate-950 shadow-sm"
-                      : "text-white/85 hover:text-white"
-                  }`}
-                >
-                  Incoming ({incoming.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("sent")}
-                  className={`rounded-full py-2 text-xs font-extrabold uppercase tracking-wider transition ${
-                    activeTab === "sent"
-                      ? "bg-[#86EFAC] text-slate-950 shadow-sm"
-                      : "text-white/85 hover:text-white"
-                  }`}
-                >
-                  My Sent ({sent.length})
-                </button>
+              {/* Subtle Filter Bar */}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: "new", label: `New Letters (${newLetters.length})` },
+                    {
+                      id: "incoming",
+                      label: `Incoming Requests (${incoming.length})`,
+                    },
+                    { id: "sent", label: `Sent (${sentMail.length})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilterTab(tab.id)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                      filterTab === tab.id
+                        ? "bg-slate-950 text-white shadow-sm"
+                        : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Body */}
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
-              {activeTab === "incoming" ? (
-                incoming.length === 0 ? (
-                  <p className="py-10 text-center text-xs font-semibold text-slate-500">
-                    No incoming requests yet.
-                  </p>
+            {/* Scrollable Body */}
+            <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+              {/* 2. STACKED COLORFUL ENVELOPES (Electric Purple, Hot Coral-Pink, Warm Yellow) */}
+              {filterTab !== "sent" ? (
+                visibleEnvelopes.length === 0 ? (
+                  <div className="rounded-3xl bg-white p-8 text-center ring-1 ring-slate-200">
+                    <p className="font-handwritten text-2xl font-bold text-slate-800">
+                      All envelopes opened! ✉️
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Switch to Incoming Requests or send a letter to a peer
+                      below.
+                    </p>
+                  </div>
                 ) : (
-                  incoming.map((req) => (
+                  <div className="space-y-4">
+                    {visibleEnvelopes.map((req, idx) => {
+                      const palette =
+                        ENVELOPE_PALETTES[idx % ENVELOPE_PALETTES.length];
+                      const isOpening = openingId === req.id;
+
+                      return (
+                        <motion.div
+                          key={req.id}
+                          initial={{ opacity: 0, y: 18 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: idx * 0.06 }}
+                          whileHover={{ y: -5, rotate: 0, scale: 1.01 }}
+                          onClick={() => handleOpenEnvelope(req)}
+                          className={`group relative cursor-pointer overflow-hidden rounded-3xl p-5 shadow-xl transition-shadow hover:shadow-2xl ${palette.bg} ${palette.textColor} ${palette.tilt}`}
+                          style={{ minHeight: "152px" }}
+                        >
+                          {/* Animated Sliding White Lined Letter Card peeking out on open */}
+                          <motion.div
+                            initial={{ y: 40, opacity: 0 }}
+                            animate={
+                              isOpening
+                                ? { y: -22, opacity: 1 }
+                                : { y: 40, opacity: 0 }
+                            }
+                            transition={{
+                              type: "spring",
+                              stiffness: 280,
+                              damping: 22,
+                            }}
+                            className="pointer-events-none absolute inset-x-6 top-3 h-24 rounded-t-xl bg-white p-3 text-slate-800 shadow-lg"
+                          >
+                            <p className="font-handwritten text-base font-bold">
+                              Dear Aarav, {req.summary}
+                            </p>
+                          </motion.div>
+
+                          {/* Geometric Folded Envelope Flap Lines */}
+                          <motion.div
+                            animate={
+                              isOpening
+                                ? { scaleY: -0.7, y: -12 }
+                                : { scaleY: 1, y: 0 }
+                            }
+                            transition={{ duration: 0.32 }}
+                            style={{ transformOrigin: "top center" }}
+                            className="pointer-events-none absolute inset-x-0 top-0"
+                          >
+                            <svg
+                              viewBox="0 0 400 90"
+                              fill="none"
+                              className="h-20 w-full"
+                              preserveAspectRatio="none"
+                            >
+                              <path
+                                d="M0 0 L200 78 L400 0 Z"
+                                fill={palette.flapColor}
+                              />
+                              <path
+                                d="M0 0 L200 78 L400 0"
+                                stroke={palette.foldColor}
+                                strokeWidth="2.5"
+                              />
+                            </svg>
+                          </motion.div>
+
+                          {/* Bottom Diagonal Envelope Fold Lines */}
+                          <svg
+                            viewBox="0 0 400 150"
+                            fill="none"
+                            className="pointer-events-none absolute inset-0 h-full w-full"
+                            preserveAspectRatio="none"
+                          >
+                            <line
+                              x1="0"
+                              y1="150"
+                              x2="155"
+                              y2="70"
+                              stroke={palette.foldColor}
+                              strokeWidth="2"
+                            />
+                            <line
+                              x1="400"
+                              y1="150"
+                              x2="245"
+                              y2="70"
+                              stroke={palette.foldColor}
+                              strokeWidth="2"
+                            />
+                          </svg>
+
+                          {/* Top-Left Kind + Status Pill */}
+                          <div className="relative z-10 flex items-center justify-between">
+                            <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-sm">
+                              {req.kind}
+                            </span>
+                            <span className="rounded-full bg-slate-950/20 px-2.5 py-0.5 text-[10px] font-extrabold">
+                              {req.status === "Pending"
+                                ? "Tap to Open ✉️"
+                                : req.status}
+                            </span>
+                          </div>
+
+                          {/* Envelope Subject Preview */}
+                          <div className="relative z-10 mt-6 pr-36">
+                            <p className="font-handwritten text-2xl font-bold leading-tight">
+                              {req.summary}
+                            </p>
+                            <p
+                              className={`mt-1 line-clamp-1 text-[11px] font-medium ${palette.subColor}`}
+                            >
+                              {req.detail}
+                            </p>
+                          </div>
+
+                          {/* White Perforated Postage-Stamp Sticker on Bottom-Right */}
+                          <div className="relative z-10 ml-auto mt-3 flex w-fit items-center gap-2 rounded-lg border-2 border-dashed border-slate-300 bg-white px-2.5 py-1.5 text-slate-900 shadow-md sm:absolute sm:bottom-3.5 sm:right-3.5 sm:mt-0">
+                            <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-dotted border-[#7C3AED] text-[8px] font-extrabold uppercase text-[#7C3AED]">
+                              JNCT
+                            </div>
+                            <div className="leading-tight">
+                              <p className="font-handwritten text-sm font-bold text-slate-950">
+                                {req.personName.split(" ")[0]} • CSE 3rd Sem
+                              </p>
+                              <p className="text-[9px] font-bold text-slate-400">
+                                {req.createdAt}
+                              </p>
+                            </div>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                )
+              ) : (
+                /* Sent Mail List */
+                <div className="space-y-3">
+                  {sentMail.map((req) => (
                     <div
                       key={req.id}
-                      className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200"
+                      className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8347E5] text-xs font-extrabold text-white">
-                            {req.personInitials}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="rounded-full bg-[#FEF08A] px-2 py-0.5 text-[10px] font-extrabold text-slate-950">
-                                {req.kind}
-                              </span>
-                              <span className="text-[10px] font-semibold text-slate-400">
-                                {req.createdAt}
-                              </span>
-                            </div>
-                            <h4 className="mt-1 text-xs font-extrabold text-slate-950">
-                              {req.summary}
-                            </h4>
-                          </div>
-                        </div>
-
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[10px] font-extrabold text-[#6D28D9]">
+                          {req.kind} • To {req.personName}
+                        </span>
                         <span
-                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
                             req.status === "Accepted"
                               ? "bg-[#86EFAC] text-slate-950"
                               : req.status === "Declined"
                                 ? "bg-rose-100 text-rose-700"
-                                : "bg-amber-100 text-amber-800"
+                                : "bg-[#FEF08A] text-slate-950"
                           }`}
                         >
                           {req.status}
                         </span>
                       </div>
-
-                      <p className="mt-2 text-xs text-slate-600">{req.detail}</p>
-
+                      <p className="font-handwritten mt-1.5 text-xl font-bold text-slate-950">
+                        {req.summary}
+                      </p>
+                      <p className="text-xs text-slate-600">{req.detail}</p>
                       {req.replyNote && (
-                        <div className="mt-2 rounded-xl bg-white px-3 py-2 text-[11px] font-semibold text-[#6D28D9] ring-1 ring-purple-100">
+                        <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800">
                           Reply: &ldquo;{req.replyNote}&rdquo;
-                        </div>
+                        </p>
                       )}
+                    </div>
+                  ))}
+                </div>
+              )}
 
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {req.status === "Pending" && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleAccept(req.id, req.personName)
-                              }
-                              className="inline-flex items-center gap-1 rounded-full bg-[#86EFAC] px-3 py-1.5 text-[11px] font-extrabold text-slate-950 transition hover:brightness-95 active:scale-95"
+              {/* 4. "SUGGESTED CAMPUS PEERS" SECTION BELOW ENVELOPES */}
+              <section className="pt-2">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4 text-[#7C3AED]" />
+                    <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                      Suggested Campus Peers
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllPeers((v) => !v)}
+                    className="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#7C3AED] ring-1 ring-purple-200 transition hover:bg-[#EDE9FE]"
+                  >
+                    {showAllPeers ? "Show less" : "Show all"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {displayedPeers.map((peer) => {
+                    const isSent = sentPeerIds.includes(peer.id);
+                    return (
+                      <div
+                        key={peer.id}
+                        className="flex flex-col justify-between rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${peer.avatarBg}`}
                             >
-                              <Check className="h-3.5 w-3.5" />
-                              Accept
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleDecline(req.id, req.personName)
-                              }
-                              className="rounded-full bg-rose-100 px-3 py-1.5 text-[11px] font-extrabold text-rose-700 transition hover:bg-rose-200 active:scale-95"
-                            >
-                              Decline
-                            </button>
-                          </>
-                        )}
+                              {peer.initials}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-extrabold text-slate-950">
+                                {peer.name}
+                              </p>
+                              <p className="text-[11px] font-semibold text-slate-500">
+                                {peer.branchSem}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="mt-2.5 flex flex-wrap gap-1">
+                            {peer.tags.map((tag, tIdx) => (
+                              <span
+                                key={tag}
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${TAG_PILL_COLORS[tIdx % TAG_PILL_COLORS.length]}`}
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() =>
-                            setOpenReplyId((curr) =>
-                              curr === req.id ? null : req.id
-                            )
-                          }
-                          className="rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-100"
+                          disabled={isSent}
+                          onClick={() => handleSendPeerLetter(peer)}
+                          className={`mt-3 w-full rounded-full py-1.5 text-[11px] font-extrabold transition active:scale-95 ${
+                            isSent
+                              ? "bg-[#86EFAC] text-slate-950"
+                              : "bg-slate-950 text-white hover:bg-[#7C3AED]"
+                          }`}
                         >
-                          Quick Reply
+                          {isSent ? "Letter Sent ✓" : "Send Letter ✉️"}
                         </button>
                       </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
 
-                      {openReplyId === req.id && (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            handleQuickReply(req.id, req.personName);
-                          }}
-                          className="mt-2.5 flex gap-1.5"
-                        >
-                          <input
-                            type="text"
-                            value={replyInputs[req.id] ?? ""}
-                            onChange={(e) =>
-                              setReplyInputs((prev) => ({
-                                ...prev,
-                                [req.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Meet at CSE Pod at 4:30 PM..."
-                            className="flex-1 rounded-full bg-white px-3 py-1.5 text-xs ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-[#8347E5]"
-                          />
-                          <button
-                            type="submit"
-                            className="inline-flex items-center gap-1 rounded-full bg-[#FF4D2D] px-3 py-1.5 text-[11px] font-extrabold text-white"
-                          >
-                            <Send className="h-3 w-3" />
-                            Send
-                          </button>
-                        </form>
-                      )}
-                    </div>
-                  ))
-                )
-              ) : sent.length === 0 ? (
-                <p className="py-10 text-center text-xs font-semibold text-slate-500">
-                  Request an item in Market or message a peer to track it here.
-                </p>
-              ) : (
-                sent.map((req) => (
-                  <div
-                    key={req.id}
-                    className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200"
+            {/* 3. FULL LINED LETTER VIEW (MODAL / EXPANDED CARD) */}
+            <AnimatePresence>
+              {openLetter && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+                  onClick={() => setOpenLetter(null)}
+                >
+                  <motion.div
+                    initial={{ y: 50, scale: 0.94, opacity: 0 }}
+                    animate={{ y: 0, scale: 1, opacity: 1 }}
+                    exit={{ y: 50, scale: 0.94, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                    className="w-full max-w-md overflow-hidden rounded-3xl bg-[#FFFDF9] p-6 text-slate-900 shadow-2xl ring-1 ring-slate-200"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="rounded-full bg-[#DDD6FE] px-2 py-0.5 text-[10px] font-extrabold text-slate-950">
-                            {req.kind}
-                          </span>
-                          <span className="text-[10px] font-semibold text-slate-400">
-                            To {req.personName} • {req.createdAt}
-                          </span>
-                        </div>
-                        <h4 className="mt-1 text-xs font-extrabold text-slate-950">
-                          {req.summary}
-                        </h4>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                          req.status === "Accepted"
-                            ? "bg-[#86EFAC] text-slate-950"
-                            : req.status === "Declined"
-                              ? "bg-rose-100 text-rose-700"
-                              : "bg-[#FEF08A] text-slate-950"
-                        }`}
+                    {/* Top Bar: Handwritten "Letter" Title + Circular "×" Close Button */}
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                      <h3 className="font-handwritten text-3xl font-bold text-slate-950">
+                        Letter
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setOpenLetter(null)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200"
+                        aria-label="Close letter"
                       >
-                        {req.status}
-                      </span>
+                        <X className="h-4 w-4" />
+                      </button>
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-600">{req.detail}</p>
-                    {req.replyNote && (
-                      <div className="mt-2 rounded-xl bg-white px-3 py-2 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                        {req.personName}: &ldquo;{req.replyNote}&rdquo;
+
+                    {/* Sender Row + Decorative Purple Postage Stamp */}
+                    <div className="mt-4 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F43F5E] text-xs font-extrabold text-white shadow-sm">
+                          {openLetter.personInitials}
+                        </div>
+                        <div>
+                          <p className="text-sm font-extrabold text-slate-950">
+                            {openLetter.personName}
+                          </p>
+                          <p className="text-xs font-semibold text-slate-500">
+                            B.Tech CSE • 3rd Sem
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex h-12 w-12 rotate-6 flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#7C3AED] bg-[#EDE9FE] text-center shadow-sm">
+                        <span className="text-[8px] font-extrabold uppercase text-[#6D28D9]">
+                          ORBITO
+                        </span>
+                        <span className="text-[10px] font-extrabold text-[#7C3AED]">
+                          ✉️
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Ruled Notebook Lines Body */}
+                    <div className="ruled-notebook mt-4 min-h-[168px] rounded-2xl border border-slate-200 bg-white px-4 py-3">
+                      <p className="font-handwritten text-2xl font-bold text-[#6D28D9]">
+                        Hi Aarav!
+                      </p>
+                      <p className="font-handwritten mt-1 text-xl font-semibold text-slate-800">
+                        {openLetter.summary}. {openLetter.detail}
+                      </p>
+                      <p className="font-handwritten mt-4 text-xl font-bold text-slate-900">
+                        Best regards, {openLetter.personName.split(" ")[0]}
+                      </p>
+                    </div>
+
+                    {showReplyBox && (
+                      <div className="mt-3 flex gap-2">
+                        <input
+                          type="text"
+                          value={replyText}
+                          onChange={(e) => setReplyText(e.target.value)}
+                          placeholder="Write a quick handwritten reply..."
+                          className="flex-1 rounded-full bg-slate-100 px-3.5 py-2 text-xs font-medium ring-1 ring-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleAcceptAndReply(openLetter)}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#7C3AED] px-3.5 py-2 text-xs font-extrabold text-white"
+                        >
+                          <Send className="h-3 w-3" />
+                          Send
+                        </button>
                       </div>
                     )}
-                  </div>
-                ))
+
+                    {/* Bottom Action Pills */}
+                    <div className="mt-5 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleDeclineLetter(openLetter)}
+                        className="flex-1 rounded-full border-2 border-slate-300 py-2.5 text-xs font-extrabold text-slate-700 transition hover:border-rose-400 hover:text-rose-600 active:scale-95"
+                      >
+                        Decline
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAcceptAndReply(openLetter)}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#7C3AED] py-2.5 text-xs font-extrabold text-white shadow-lg shadow-purple-500/30 transition hover:brightness-110 active:scale-95"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        {showReplyBox ? "Done" : "Reply / Accept"}
+                      </button>
+                    </div>
+                  </motion.div>
+                </motion.div>
               )}
-            </div>
+            </AnimatePresence>
           </motion.aside>
         </motion.div>
       )}

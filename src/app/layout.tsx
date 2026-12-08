@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   description:
     "ORBITO Smart Campus ecosystem powered by ORBI AI, Live JNCT Map, Empty Rooms Finder, Issue Reporter, and Marketplace.",
   icons: {
-    icon: "/orbito-logo.jpg",
-    apple: "/orbito-logo.jpg",
+    icon: "/orbito-logo.png",
+    apple: "/orbito-logo.png",
   },
 };
 
@@ -22,10 +22,10 @@ export default function RootLayout({
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Space+Grotesk:wght@600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Space+Grotesk:wght@600;700&display=swap"
         />
       </head>
-      <body className="min-h-full bg-gradient-to-br from-[#8347E5] via-[#7535DF] to-[#6D28D9] text-white selection:bg-[#86EFAC] selection:text-slate-950">
+      <body className="min-h-full bg-[#7C3AED] text-white selection:bg-[#86EFAC] selection:text-slate-950">
         {children}
       </body>
     </html>
