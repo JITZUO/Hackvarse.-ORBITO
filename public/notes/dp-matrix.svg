@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" fill="none">
+  <rect width="600" height="320" fill="#FAF5FF"/>
+  <text x="36" y="44" fill="#6D28D9" font-family="sans-serif" font-weight="800" font-size="22">DYNAMIC PROGRAMMING: 0/1 KNAPSACK &amp; LIS</text>
+  <rect x="44" y="78" width="250" height="190" rx="16" fill="#FFFFFF" stroke="#8347E5" stroke-width="3"/>
+  <path d="M106 78 V268 M168 78 V268 M230 78 V268 M44 126 H294 M44 174 H294 M44 222 H294" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="234" y="226" width="56" height="38" rx="8" fill="#86EFAC"/>
+  <text x="68" y="110" fill="#475569" font-family="monospace" font-weight="800" font-size="16">0</text>
+  <text x="130" y="110" fill="#475569" font-family="monospace" font-weight="800" font-size="16">0</text>
+  <text x="192" y="110" fill="#475569" font-family="monospace" font-weight="800" font-size="16">0</text>
+  <text x="254" y="110" fill="#475569" font-family="monospace" font-weight="800" font-size="16">0</text>
+  <text x="130" y="158" fill="#0F172A" font-family="monospace" font-weight="800" font-size="16">6</text>
+  <text x="192" y="206" fill="#0F172A" font-family="monospace" font-weight="800" font-size="16">16</text>
+  <text x="248" y="252" fill="#0F172A" font-family="monospace" font-weight="800" font-size="18">22</text>
+  <rect x="320" y="78" width="238" height="190" rx="18" fill="#FF4D2D"/>
+  <text x="340" y="116" fill="#FEF08A" font-family="monospace" font-weight="800" font-size="15">0/1 KNAPSACK 1D:</text>
+  <text x="340" y="148" fill="#FFFFFF" font-family="monospace" font-weight="700" font-size="13">for w = W down to wt:</text>
+  <text x="340" y="174" fill="#FFFFFF" font-family="monospace" font-weight="700" font-size="13">dp[w] = max(dp[w],</text>
+  <text x="340" y="198" fill="#FFFFFF" font-family="monospace" font-weight="700" font-size="13">  val + dp[w - wt])</text>
+  <text x="340" y="242" fill="#86EFAC" font-family="monospace" font-weight="800" font-size="14">LIS: O(n log n)</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" fill="none">
+  <rect width="600" height="320" fill="#FFFBEB"/>
+  <text x="36" y="44" fill="#B45309" font-family="sans-serif" font-weight="800" font-size="22">4-VARIABLE K-MAP &amp; MEALY/MOORE FSM</text>
+  <rect x="44" y="76" width="260" height="200" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="3"/>
+  <path d="M109 76 V276 M174 76 V276 M239 76 V276 M44 126 H304 M44 176 H304 M44 226 H304" stroke="#94A3B8" stroke-width="2"/>
+  <rect x="114" y="132" width="120" height="88" rx="16" fill="#86EFAC" fill-opacity="0.55" stroke="#16A34A" stroke-width="3"/>
+  <rect x="244" y="82" width="54" height="138" rx="14" fill="#FF4D2D" fill-opacity="0.35" stroke="#FF4D2D" stroke-width="3"/>
+  <text x="72" y="108" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">0</text>
+  <text x="137" y="108" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">1</text>
+  <text x="202" y="108" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">0</text>
+  <text x="267" y="108" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">1</text>
+  <text x="137" y="158" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">1</text>
+  <text x="202" y="158" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">1</text>
+  <text x="267" y="158" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">1</text>
+  <text x="137" y="208" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">1</text>
+  <text x="202" y="208" fill="#0F172A" font-family="monospace" font-weight="800" font-size="20">X</text>
+  <rect x="334" y="76" width="224" height="200" rx="18" fill="#DDD6FE" stroke="#6D28D9" stroke-width="2.5"/>
+  <text x="352" y="114" fill="#4C1D95" font-family="monospace" font-weight="800" font-size="16">F = BD + CD'</text>
+  <text x="352" y="152" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="14">• Gray Code: 00 01 11 10</text>
+  <text x="352" y="184" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="14">• Mealy: State + Input</text>
+  <text x="352" y="216" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="14">• Moore: State Only</text>
+  <text x="352" y="250" fill="#FF4D2D" font-family="monospace" font-weight="800" font-size="14">D Flip-Flop: Q+ = D</text>
+</svg>

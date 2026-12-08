@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" fill="none">
+  <rect width="600" height="320" fill="#F8FAFC"/>
+  <path d="M0 64 H600 M0 128 H600 M0 192 H600 M0 256 H600 M120 0 V320 M240 0 V320 M360 0 V320 M480 0 V320" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="34" y="42" fill="#6D28D9" font-family="sans-serif" font-weight="800" font-size="22">EULER PATHS, GRAPH COLORING &amp; PIGEONHOLE</text>
+  <line x1="120" y1="130" x2="250" y2="110" stroke="#0F172A" stroke-width="3.5"/>
+  <line x1="250" y1="110" x2="290" y2="230" stroke="#0F172A" stroke-width="3.5"/>
+  <line x1="120" y1="130" x2="150" y2="250" stroke="#0F172A" stroke-width="3.5"/>
+  <line x1="150" y1="250" x2="290" y2="230" stroke="#0F172A" stroke-width="3.5"/>
+  <line x1="120" y1="130" x2="290" y2="230" stroke="#8347E5" stroke-width="3" stroke-dasharray="6 4"/>
+  <circle cx="120" cy="130" r="22" fill="#FF4D2D" stroke="#0F172A" stroke-width="3"/>
+  <circle cx="250" cy="110" r="22" fill="#86EFAC" stroke="#0F172A" stroke-width="3"/>
+  <circle cx="290" cy="230" r="22" fill="#FEF08A" stroke="#0F172A" stroke-width="3"/>
+  <circle cx="150" cy="250" r="22" fill="#DDD6FE" stroke="#0F172A" stroke-width="3"/>
+  <text x="113" y="136" fill="#FFF" font-family="monospace" font-weight="800" font-size="16">A</text>
+  <text x="243" y="116" fill="#0F172A" font-family="monospace" font-weight="800" font-size="16">B</text>
+  <text x="283" y="236" fill="#0F172A" font-family="monospace" font-weight="800" font-size="16">C</text>
+  <text x="143" y="256" fill="#0F172A" font-family="monospace" font-weight="800" font-size="16">D</text>
+  <rect x="350" y="92" width="218" height="175" rx="18" fill="#FEF08A" stroke="#0F172A" stroke-width="2.5"/>
+  <text x="368" y="126" fill="#0F172A" font-family="monospace" font-weight="800" font-size="16">V - E + F = 2</text>
+  <text x="368" y="158" fill="#334155" font-family="sans-serif" font-weight="700" font-size="14">Euler Circuit:</text>
+  <text x="368" y="180" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="13">All vertices EVEN deg</text>
+  <text x="368" y="216" fill="#334155" font-family="sans-serif" font-weight="700" font-size="14">Chromatic (Planar):</text>
+  <text x="368" y="238" fill="#6D28D9" font-family="monospace" font-weight="800" font-size="15">chi(G) &lt;= 4</text>
+</svg>
